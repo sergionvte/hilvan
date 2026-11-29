@@ -30,6 +30,7 @@ body{
   overflow:hidden; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
 }
 #app{
+  touch-action:none;
   height:100dvh; max-width:1280px; margin:0 auto;
   display:flex; flex-direction:column; gap:10px;
   padding:max(10px,env(safe-area-inset-top)) 16px max(10px,env(safe-area-inset-bottom));
@@ -456,21 +457,36 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { held = held.filter(c => c !== e.code); });
 addEventListener('blur', () => { held = []; pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-stage.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' || !ov.hidden) return;
-  unlockAudio(); swipe = { x: e.clientX, y: e.clientY, moved: false };
+// Gestos táctiles: se escuchan en toda la pantalla (no solo sobre el tablero).
+// Un deslizamiento gira en cuanto supera SWIPE_MIN px; si el dedo se levanta antes
+// (gesto rápido o corto), se decide con el desplazamiento total. Solo un toque
+// casi inmóvil y breve detiene la aguja.
+const SWIPE_MIN = 10, TAP_MAX = 6, TAP_MS = 300;
+const swipeDir = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || !ov.hidden || e.target.closest('button')) return;
+  unlockAudio();
+  swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
 });
-stage.addEventListener('pointermove', e => {
-  if (!swipe) return;
+addEventListener('pointermove', e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  if (Math.hypot(dx, dy) > 16) {
-    touchDir = Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  if (Math.hypot(dx, dy) >= SWIPE_MIN) {
+    touchDir = swipeDir(dx, dy);
     swipe.x = e.clientX; swipe.y = e.clientY; swipe.moved = true;
   }
 });
-const endSwipe = () => { if (swipe && !swipe.moved) touchDir = null; swipe = null; };
-stage.addEventListener('pointerup', endSwipe);
-stage.addEventListener('pointercancel', () => { swipe = null; });
+const endSwipe = e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  if (!swipe.moved) {
+    const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
+    if (Math.hypot(dx, dy) >= TAP_MAX) touchDir = swipeDir(dx, dy);
+    else if (performance.now() - swipe.t < TAP_MS) touchDir = null;
+  }
+  swipe = null;
+};
+addEventListener('pointerup', endSwipe);
+addEventListener('pointercancel', endSwipe);
 
 /* ============ Lógica ============ */
 function update(dt) {
