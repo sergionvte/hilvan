@@ -2,7 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script>
+// Sin zoom de página en móvil. iOS Safari ignora user-scalable=no, así que se cancela su gesto de pellizco
+// (solo en pantallas táctiles: en Mac el pellizco del trackpad también dispara gesture*).
+if (navigator.maxTouchPoints > 0) for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+</script>
 <title>Hilván</title>
 <meta name="description" content="Cose parches sobre el lienzo esquivando polillas. Juego de captura de territorio.">
 <meta name="theme-color" content="#17212e">
@@ -24,13 +29,14 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+html{touch-action:pan-x pan-y}
 body{
   background:#17212e;
   background-image:
     radial-gradient(1200px 700px at 50% -10%, #2c3e58 0%, transparent 60%),
     repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 2px, transparent 2px 6px);
   color:var(--ink); font-family:'DM Sans',system-ui,sans-serif;
-  overflow:hidden; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  overflow:hidden; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
 }
 #app{
   touch-action:none;
@@ -70,7 +76,7 @@ button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 #overlay[hidden]{display:none}
 .card{position:relative; width:100%; max-width:500px; max-height:100%; overflow:auto;
   background:var(--card); color:var(--card-ink); border-radius:20px; padding:28px 26px 22px; text-align:center;
-  box-shadow:0 30px 60px rgba(0,0,0,.45); animation:pop .35s cubic-bezier(.2,.9,.3,1.25); user-select:text;
+  box-shadow:0 30px 60px rgba(0,0,0,.45); animation:pop .35s cubic-bezier(.2,.9,.3,1.25);
   touch-action:pan-y; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
 button{touch-action:manipulation}
 .card::before{content:''; position:absolute; inset:8px; border:2px dashed rgba(200,16,46,.25); border-radius:14px; pointer-events:none}
